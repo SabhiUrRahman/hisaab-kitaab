@@ -35,8 +35,8 @@ export function Onboarding({ onSignOut }: { onSignOut: () => void }) {
   }
 
   return (
-    <div className="main">
-      <div className="wizard" style={{ paddingTop: 24 }}>
+    <div style={{ padding: 14 }}>
+      <div className="panel wizard" style={{ maxWidth: 680 }}>
         <div className="brand" style={{ padding: '0 0 24px' }}>
           <span className="logo">Rs</span>
           Hisaab Kitaab

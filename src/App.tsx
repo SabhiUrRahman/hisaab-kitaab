@@ -15,12 +15,12 @@ function Loading({ text = 'Hisaab khul raha hai…' }: { text?: string }) {
   );
 }
 
-function SignedIn({ onSignOut }: { onSignOut: () => void }) {
+function SignedIn({ onSignOut, email }: { onSignOut: () => void; email: string }) {
   const { state, actions } = useData();
   if (state.loading) return <Loading />;
   if (state.loadError) {
     return (
-      <div className="wizard" style={{ padding: 24 }}>
+      <div className="panel wizard" style={{ margin: 14, maxWidth: 640 }}>
         <div className="notice error" role="alert">
           Data load nahi hua: {state.loadError}
         </div>
@@ -36,7 +36,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
     );
   }
   if (!state.profile) return <Onboarding onSignOut={onSignOut} />;
-  return <Shell onSignOut={onSignOut} />;
+  return <Shell onSignOut={onSignOut} email={email} />;
 }
 
 /** Dev-only preview without Supabase: `npm run dev`, then open /?demo (seeded) or /?demo=new (empty account). */
@@ -94,7 +94,7 @@ export function App() {
   if (import.meta.env.DEV && demo) {
     return (
       <DataProvider key="demo" repo={demo}>
-        <SignedIn onSignOut={() => window.location.assign('/')} />
+        <SignedIn onSignOut={() => window.location.assign('/')} email="demo@example.com" />
       </DataProvider>
     );
   }
@@ -103,7 +103,7 @@ export function App() {
   return (
     // Keyed by user: a different account never sees the previous user's data, even for a moment.
     <DataProvider key={userId} repo={repo}>
-      <SignedIn onSignOut={() => void signOut()} />
+      <SignedIn onSignOut={() => void signOut()} email={session?.user.email ?? ''} />
     </DataProvider>
   );
 }

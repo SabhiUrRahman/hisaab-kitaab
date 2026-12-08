@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { currentMonth, useData } from '../data/store';
 import { useLedger } from '../data/useLedger';
+import { formatMonth } from '../lib/dates';
 import { HistoryPage } from './HistoryPage';
 import { HomePage } from './HomePage';
 import { InvestmentPage } from './InvestmentPage';
@@ -11,16 +12,35 @@ import { UpdateWizard } from './UpdateWizard';
 
 export type Page = 'ghar' | 'update' | 'investment' | 'agla-qadam' | 'history' | 'settings';
 
-const MAIN_NAV: { page: Page; label: string; icon: string }[] = [
-  { page: 'ghar', label: 'Ghar', icon: 'home' },
-  { page: 'update', label: 'Hisaab update', icon: 'edit' },
-  { page: 'investment', label: 'Investment', icon: 'portfolio' },
-  { page: 'agla-qadam', label: 'Agla qadam', icon: 'step' },
+const SECTIONS: { label: string; items: { page: Page; label: string; icon: string }[] }[] = [
+  {
+    label: 'Hisaab',
+    items: [
+      { page: 'ghar', label: 'Ghar', icon: 'home' },
+      { page: 'update', label: 'Hisaab update', icon: 'edit' },
+    ],
+  },
+  {
+    label: 'Paisa',
+    items: [
+      { page: 'investment', label: 'Investment', icon: 'portfolio' },
+      { page: 'agla-qadam', label: 'Agla qadam', icon: 'step' },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { page: 'history', label: 'Pichhle mahine', icon: 'history' },
+      { page: 'settings', label: 'Settings', icon: 'settings' },
+    ],
+  },
 ];
 
-const MORE_NAV: { page: Page; label: string; icon: string }[] = [
-  { page: 'history', label: 'Pichhle mahine', icon: 'history' },
-  { page: 'settings', label: 'Settings', icon: 'settings' },
+const MOBILE_NAV: { page: Page; label: string; icon: string }[] = [
+  { page: 'ghar', label: 'Ghar', icon: 'home' },
+  { page: 'update', label: 'Update', icon: 'edit' },
+  { page: 'investment', label: 'Investment', icon: 'portfolio' },
+  { page: 'agla-qadam', label: 'Agla qadam', icon: 'step' },
 ];
 
 const ALL: Page[] = ['ghar', 'update', 'investment', 'agla-qadam', 'history', 'settings'];
@@ -62,12 +82,20 @@ function NavLink({ page, label, icon, current }: { page: Page; label: string; ic
   );
 }
 
-export function Shell({ onSignOut }: { onSignOut: () => void }) {
+function initials(name: string, email: string): string {
+  const src = name.trim() || email.split('@')[0] || 'U';
+  const parts = src.split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? 'U') + (parts[1]?.[0] ?? '')).toUpperCase();
+}
+
+export function Shell({ onSignOut, email }: { onSignOut: () => void; email: string }) {
   const now = useNow();
   const { state } = useData();
   const route = useRoute();
   const month = route.month ?? currentMonth(now);
   const ledger = useLedger(month, now);
+  const name = ledger.profile.displayName;
+  const ini = initials(name, email);
 
   let page: ReactNode;
   switch (route.page) {
@@ -98,51 +126,65 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
       <nav className="side-nav" aria-label="Menu">
         <div className="brand">
           <span className="logo">Rs</span>
-          Hisaab Kitaab
+          <span>
+            Hisaab Kitaab
+            <small>Mera personal hisaab</small>
+          </span>
         </div>
-        {MAIN_NAV.map((n) => (
-          <NavLink key={n.page} {...n} current={route.page} />
-        ))}
-        <div style={{ height: 12 }} />
-        {MORE_NAV.map((n) => (
-          <NavLink key={n.page} {...n} current={route.page} />
+        {SECTIONS.map((s) => (
+          <div key={s.label}>
+            <p className="nav-label">{s.label}</p>
+            {s.items.map((n) => (
+              <NavLink key={n.page} {...n} current={route.page} />
+            ))}
+          </div>
         ))}
         <div className="spacer" />
-        <span className={`save-state ${state.saveState === 'error' ? 'error' : ''}`} role="status" aria-live="polite" style={{ padding: '0 12px 8px' }}>
-          {saveLabel}
-        </span>
-        <button className="nav-item" onClick={onSignOut}>
-          <Icon name="logout" />
-          Sign out
-        </button>
+        <div className="side-user">
+          <span className="avatar">{ini}</span>
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || email || 'Mera account'}</span>
+          <button className="nav-item" style={{ padding: 6 }} onClick={onSignOut} aria-label="Sign out" title="Sign out">
+            <Icon name="logout" />
+          </button>
+        </div>
       </nav>
 
-      <header className="mobile-top">
-        <div className="brand">
-          <span className="logo">Rs</span>
-          Hisaab Kitaab
-        </div>
-        <span className="row" style={{ gap: 6 }}>
-          <span className={`save-state ${state.saveState === 'error' ? 'error' : ''}`}>{saveLabel}</span>
-          <a className="icon-btn" href="#/settings" aria-label="Settings" style={{ color: 'var(--ink-2)' }}>
+      <div className="right-col">
+        <header className="topbar">
+          <a className="pill" href="#/history" title="Pichhle mahine">
+            <Icon name="history" />
+            {formatMonth(month)}
+          </a>
+          <span className={`save-state ${state.saveState === 'error' ? 'error' : ''}`} role="status" aria-live="polite">
+            {saveLabel}
+          </span>
+          <span className="grow" />
+          <a className="round" href="#/settings" aria-label="Settings" title="Settings">
             <Icon name="settings" />
           </a>
-        </span>
-      </header>
+          <span className="who">
+            <span className="avatar">{ini}</span>
+            <span>
+              {name || 'Mera account'}
+              <small>{email}</small>
+            </span>
+          </span>
+        </header>
 
-      <main className="main" id="main">
-        <div className="content">
-          {state.saveState === 'error' && state.saveError ? (
-            <div className="notice error" role="alert" style={{ marginBottom: 16 }}>
-              Aakhri tabdeeli save nahi hui. Internet check karke dobara koshish karein.
-            </div>
-          ) : null}
-          {page}
-        </div>
-      </main>
+        <main className="panel" id="main">
+          <div className="content">
+            {state.saveState === 'error' && state.saveError ? (
+              <div className="notice error" role="alert" style={{ marginBottom: 16 }}>
+                Aakhri tabdeeli save nahi hui. Internet check karke dobara koshish karein.
+              </div>
+            ) : null}
+            {page}
+          </div>
+        </main>
+      </div>
 
       <nav className="bottom-nav" aria-label="Menu">
-        {MAIN_NAV.map((n) => (
+        {MOBILE_NAV.map((n) => (
           <NavLink key={n.page} {...n} current={route.page} />
         ))}
       </nav>

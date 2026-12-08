@@ -131,7 +131,7 @@ export function AuthScreen() {
           Hisaab Kitaab
         </div>
         <h1 id="auth-title">Apne paison ka seedha hisaab.</h1>
-        <p style={{ fontSize: 18, color: 'var(--ink-2)', maxWidth: '46ch' }}>
+        <p style={{ fontSize: 18, color: 'rgba(255, 255, 255, 0.82)', maxWidth: '46ch' }}>
           Students, interns, freelancers aur nayi job walon ke liye. Bas likhein ke aap ke paas kitne paise hain — baqi hisaab app karegi.
         </p>
         <ul className="promise">
