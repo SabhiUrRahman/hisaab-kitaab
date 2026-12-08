@@ -341,8 +341,8 @@ export function explain(result: BudgetResult): Record<'afterExpenses' | 'spendin
 
   const invest =
     result.investCapacity > 0
-      ? `${rs(result.flexible)} flexible − ${rs(result.personalReserve)} apne kharch ke liye = ${rs(result.investCapacity)} tak long-term gunjaish.`
-      : `Bills, goals, emergency aur apne kharch ke baad long-term ke liye ${rs(0)} bachte hain.`;
+      ? `${rs(result.flexible)} bache hue − ${rs(result.personalReserve)} apne kharch ke liye = ${rs(result.investCapacity)} tak invest kar sakte hain.`
+      : `Bills, goals, bachat aur apne kharch ke baad invest karne ke liye ${rs(0)} bachte hain.`;
 
   return { afterExpenses, spending, daily, goals, emergency, invest };
 }

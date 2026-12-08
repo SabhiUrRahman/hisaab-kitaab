@@ -112,7 +112,7 @@ export function investDecision(b: BudgetResult, ctx: DecisionContext): Decision 
   if (b.personalReserve <= 0) {
     return {
       verdict: 'set_reserve',
-      headline: `Aapke bills aur is mahine ka savings target cover hain. ${rs(b.flexible)} flexible hain — pehle tay karein ke agli income tak apne kharch ke liye kitna rakhna hai.`,
+      headline: `Aapke bills aur is mahine ka savings target cover hain. ${rs(b.flexible)} bache hain — pehle tay karein ke agli income tak apne kharch ke liye kitna rakhna hai.`,
       reasons: [capacityLine, ...reasons],
       capacity: b.investCapacity,
     };
