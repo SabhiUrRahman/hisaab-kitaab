@@ -1,34 +1,127 @@
-import { useState } from 'react';
-import { redirectUrl, supabase, supabaseConfigured } from '../data/supabase';
+import { useEffect, useRef, useState } from 'react';
+import { supabase, supabaseConfigured } from '../data/supabase';
 
-function GoogleG() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
-      <path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z" />
-      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
-    </svg>
-  );
+// Sign in with Google via Google Identity Services: Google returns a signed ID token in the browser and
+// Supabase verifies it against our client ID. No OAuth client secret is used anywhere.
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+const GIS_SRC = 'https://accounts.google.com/gsi/client';
+
+interface GsiButtonOptions {
+  type?: 'standard' | 'icon';
+  theme?: 'outline' | 'filled_blue' | 'filled_black';
+  size?: 'large' | 'medium' | 'small';
+  text?: 'signin_with' | 'signup_with' | 'continue_with';
+  shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+  width?: number;
+  logo_alignment?: 'left' | 'center';
+}
+
+interface GoogleId {
+  initialize(config: {
+    client_id: string;
+    callback: (response: { credential?: string }) => void;
+    nonce?: string;
+    ux_mode?: 'popup' | 'redirect';
+    use_fedcm_for_button?: boolean;
+    use_fedcm_for_prompt?: boolean;
+    auto_select?: boolean;
+    cancel_on_tap_outside?: boolean;
+  }): void;
+  renderButton(parent: HTMLElement, options: GsiButtonOptions): void;
+  disableAutoSelect(): void;
+}
+
+declare global {
+  interface Window {
+    google?: { accounts?: { id?: GoogleId } };
+  }
+}
+
+let gisPromise: Promise<GoogleId> | null = null;
+
+function loadGis(): Promise<GoogleId> {
+  if (gisPromise) return gisPromise;
+  gisPromise = new Promise((resolve, reject) => {
+    const ready = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error('Google sign-in load nahi hua')));
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SRC}"]`);
+    if (existing) {
+      if (window.google?.accounts?.id) ready();
+      else existing.addEventListener('load', ready, { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = GIS_SRC;
+    s.async = true;
+    s.onload = ready;
+    s.onerror = () => {
+      gisPromise = null;
+      reject(new Error('Google sign-in load nahi hua. Internet check karein.'));
+    };
+    document.head.appendChild(s);
+  });
+  return gisPromise;
+}
+
+function randomNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/[^a-zA-Z0-9]/g, '');
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function AuthScreen() {
-  const [busy, setBusy] = useState<'create' | 'signin' | null>(null);
+  const createRef = useRef<HTMLDivElement>(null);
+  const signinRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const canSignIn = supabaseConfigured && Boolean(GOOGLE_CLIENT_ID);
 
-  async function google(kind: 'create' | 'signin') {
-    if (!supabase) return;
-    setBusy(kind);
-    setError(null);
-    const { error: e } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: redirectUrl(), queryParams: { prompt: 'select_account' } },
-    });
-    if (e) {
-      setError(e.message.includes('provider is not enabled') ? 'Google sign-in abhi setup ho raha hai. Thori der baad dobara koshish karein.' : e.message);
-      setBusy(null);
-    }
-  }
+  useEffect(() => {
+    if (!canSignIn || !supabase || !GOOGLE_CLIENT_ID) return;
+    let alive = true;
+    (async () => {
+      try {
+        const gis = await loadGis();
+        // Google gets the hash; Supabase gets the raw nonce and checks they match (replay protection).
+        const rawNonce = randomNonce();
+        const hashedNonce = await sha256Hex(rawNonce);
+        if (!alive) return;
+        gis.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: hashedNonce,
+          ux_mode: 'popup',
+          use_fedcm_for_button: true,
+          auto_select: false,
+          callback: async (response) => {
+            if (!response.credential || !supabase) {
+              setError('Google se jawab nahi mila. Dobara koshish karein.');
+              return;
+            }
+            setBusy(true);
+            setError(null);
+            const { error: e } = await supabase.auth.signInWithIdToken({ provider: 'google', token: response.credential, nonce: rawNonce });
+            if (e) {
+              setError(e.message);
+              setBusy(false);
+            }
+          },
+        });
+        const width = Math.min(360, Math.max(220, (createRef.current?.parentElement?.clientWidth ?? 320) - 2));
+        if (createRef.current) gis.renderButton(createRef.current, { theme: 'filled_black', size: 'large', text: 'signup_with', shape: 'rectangular', width });
+        if (signinRef.current) gis.renderButton(signinRef.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width });
+        setReady(true);
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [canSignIn]);
 
   return (
     <div className="auth">
@@ -59,9 +152,9 @@ export function AuthScreen() {
       </section>
 
       <section className="auth-right" aria-label="Account">
-        {!supabaseConfigured ? (
+        {!canSignIn ? (
           <div className="notice warn">
-            Sign-in abhi connect nahi hua (database setup baqi hai). Jaise hi setup mukammal hoga, yahan se account ban sakega.
+            Sign-in abhi connect nahi hua (setup baqi hai). Jaise hi setup mukammal hoga, yahan se account ban sakega.
           </div>
         ) : null}
         <div>
@@ -69,21 +162,21 @@ export function AuthScreen() {
           <p className="muted small" style={{ margin: '4px 0 12px' }}>
             Naya account Google ke zariye — koi password yaad nahi rakhna.
           </p>
-          <button className="btn google-btn" style={{ width: '100%' }} disabled={!supabaseConfigured || busy !== null} onClick={() => void google('create')}>
-            <GoogleG />
-            {busy === 'create' ? 'Google khul raha hai…' : 'Google se account banayein'}
-          </button>
+          <div ref={createRef} className="gsi-slot" aria-label="Google se account banayein" />
         </div>
         <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 18 }}>
           <h2 style={{ fontSize: 20 }}>Sign in</h2>
           <p className="muted small" style={{ margin: '4px 0 12px' }}>
             Pehle se account hai? Apna saved hisaab wapas dekhein.
           </p>
-          <button className="btn btn-line google-btn" style={{ width: '100%' }} disabled={!supabaseConfigured || busy !== null} onClick={() => void google('signin')}>
-            <GoogleG />
-            {busy === 'signin' ? 'Google khul raha hai…' : 'Google se sign in'}
-          </button>
+          <div ref={signinRef} className="gsi-slot" aria-label="Google se sign in" />
         </div>
+        {canSignIn && !ready && !error ? <p className="small muted">Google button load ho raha hai…</p> : null}
+        {busy ? (
+          <p className="small" role="status">
+            Sign in ho raha hai…
+          </p>
+        ) : null}
         {error ? (
           <div className="notice error" role="alert">
             {error}
@@ -91,7 +184,7 @@ export function AuthScreen() {
         ) : null}
         <p className="tiny muted">
           Aapka data sirf aapke account se juda hai: database har user ko sirf apni entries parhne aur badalne deta hai. Sign out ke baad
-          screen par kuch nahi rehta.
+          screen par kuch nahi rehta. <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy policy</a>
         </p>
       </section>
     </div>

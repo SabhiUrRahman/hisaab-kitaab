@@ -1197,3 +1197,8 @@ table.ledger tr.indent td:first-child {
     scroll-behavior: auto !important;
   }
 }
+
+/* Google's own sign-in button (rendered by Google Identity Services) */
+.gsi-slot {
+  min-height: 44px;
+}
