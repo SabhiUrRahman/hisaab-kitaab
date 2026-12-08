@@ -111,7 +111,7 @@ export function AuthScreen() {
           },
         });
         const width = Math.min(360, Math.max(220, (createRef.current?.parentElement?.clientWidth ?? 320) - 2));
-        if (createRef.current) gis.renderButton(createRef.current, { theme: 'filled_black', size: 'large', text: 'signup_with', shape: 'rectangular', width });
+        if (createRef.current) gis.renderButton(createRef.current, { theme: 'filled_blue', size: 'large', text: 'signup_with', shape: 'rectangular', width });
         if (signinRef.current) gis.renderButton(signinRef.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width });
         setReady(true);
       } catch (e) {
@@ -126,66 +126,66 @@ export function AuthScreen() {
   return (
     <div className="auth">
       <section className="auth-left" aria-labelledby="auth-title">
-        <div className="brand-mark" style={{ alignItems: 'flex-start', borderBottom: 'none', padding: 0 }}>
-          <span className="glyph">Rs</span>
+        <div className="brand" style={{ padding: 0 }}>
+          <span className="logo">Rs</span>
+          Hisaab Kitaab
         </div>
-        <div>
-          <p className="label">Hisaab Kitaab · personal ledger</p>
-          <h1 id="auth-title" style={{ marginTop: 8 }}>
-            Apne paison ka seedha hisaab.
-          </h1>
-          <p className="muted" style={{ marginTop: 10, maxWidth: '52ch' }}>
-            Students, interns, freelancers aur pehli job walon ke liye. Ek raqam se shuru karein — "mere paas Rs 8,000 bache hain" — baqi
-            baad mein.
-          </p>
-        </div>
-        <ol className="questions">
-          <li>Kharchon ke baad mere paas asal mein kitna paisa bacha hai?</li>
-          <li>Is mein se kitna kharch karoon, kitna bachaoon, kitna invest kar sakta hoon?</li>
-          <li>Meri situation mein abhi invest karna munasib hai ya intezar?</li>
-          <li>Jo pehle invest kiya, us par aaj kitna faida ya nuqsan hua?</li>
-        </ol>
-        <p className="tiny muted">
-          Yeh tool hisaab samjhata hai; kisi khaas share ya fund ko khareedne/bechne ka mashwara nahi deta. Personalized investment advice
-          sirf SECP-licensed advisor de sakta hai.
+        <h1 id="auth-title">Apne paison ka seedha hisaab.</h1>
+        <p style={{ fontSize: 18, color: 'var(--ink-2)', maxWidth: '46ch' }}>
+          Students, interns, freelancers aur nayi job walon ke liye. Bas likhein ke aap ke paas kitne paise hain — baqi hisaab app karegi.
+        </p>
+        <ul className="promise">
+          <li>
+            <span className="tick">✓</span>Kharchon ke baad asal mein kitna bacha
+          </li>
+          <li>
+            <span className="tick">✓</span>Roz kitna kharch kar sakte hain, kitna bachana hai
+          </li>
+          <li>
+            <span className="tick">✓</span>Abhi invest karna theek hai ya intezar
+          </li>
+          <li>
+            <span className="tick">✓</span>Investment par aaj kitna faida ya nuqsan
+          </li>
+        </ul>
+        <p className="small muted" style={{ maxWidth: '60ch' }}>
+          Yeh app hisaab samjhati hai; kisi khaas share ya fund ka mashwara nahi deti. Aisa mashwara sirf SECP-licensed advisor de sakta hai.
         </p>
       </section>
 
       <section className="auth-right" aria-label="Account">
-        {!canSignIn ? (
-          <div className="notice warn">
-            Sign-in abhi connect nahi hua (setup baqi hai). Jaise hi setup mukammal hoga, yahan se account ban sakega.
+        <div className="card auth-card stack" style={{ padding: 28 }}>
+          {!canSignIn ? <div className="notice warn">Sign-in abhi setup ho raha hai. Thori der baad dobara koshish karein.</div> : null}
+          <div>
+            <h2>Naya account banayein</h2>
+            <p className="muted small" style={{ margin: '4px 0 12px' }}>
+              Google ke zariye — koi naya password yaad nahi rakhna.
+            </p>
+            <div ref={createRef} className="gsi-slot" aria-label="Google se account banayein" />
           </div>
-        ) : null}
-        <div>
-          <h2 style={{ fontSize: 20 }}>Account banayein</h2>
-          <p className="muted small" style={{ margin: '4px 0 12px' }}>
-            Naya account Google ke zariye — koi password yaad nahi rakhna.
-          </p>
-          <div ref={createRef} className="gsi-slot" aria-label="Google se account banayein" />
-        </div>
-        <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 18 }}>
-          <h2 style={{ fontSize: 20 }}>Sign in</h2>
-          <p className="muted small" style={{ margin: '4px 0 12px' }}>
-            Pehle se account hai? Apna saved hisaab wapas dekhein.
-          </p>
-          <div ref={signinRef} className="gsi-slot" aria-label="Google se sign in" />
-        </div>
-        {canSignIn && !ready && !error ? <p className="small muted">Google button load ho raha hai…</p> : null}
-        {busy ? (
-          <p className="small" role="status">
-            Sign in ho raha hai…
-          </p>
-        ) : null}
-        {error ? (
-          <div className="notice error" role="alert">
-            {error}
+          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 18 }}>
+            <h2>Pehle se account hai?</h2>
+            <p className="muted small" style={{ margin: '4px 0 12px' }}>
+              Sign in karein aur apna saved hisaab dekhein.
+            </p>
+            <div ref={signinRef} className="gsi-slot" aria-label="Google se sign in" />
           </div>
-        ) : null}
-        <p className="tiny muted">
-          Aapka data sirf aapke account se juda hai: database har user ko sirf apni entries parhne aur badalne deta hai. Sign out ke baad
-          screen par kuch nahi rehta. <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy policy</a>
-        </p>
+          {canSignIn && !ready && !error ? <p className="small muted">Google button load ho raha hai…</p> : null}
+          {busy ? (
+            <p className="small" role="status">
+              Sign in ho raha hai…
+            </p>
+          ) : null}
+          {error ? (
+            <div className="notice error" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <p className="tiny muted">
+            Aap ka data sirf aap ke account se juda hai — koi aur nahi dekh sakta. Sign out ke baad screen par kuch nahi rehta.{' '}
+            <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy policy</a>
+          </p>
+        </div>
       </section>
     </div>
   );

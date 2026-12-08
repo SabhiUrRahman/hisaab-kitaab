@@ -12,8 +12,10 @@ export function MoneyInput({
   id,
   autoFocus,
   hideLabel = false,
+  big = false,
 }: {
   hideLabel?: boolean;
+  big?: boolean;
   label: string;
   value: number;
   onChange: (v: number) => void;
@@ -34,7 +36,7 @@ export function MoneyInput({
   return (
     <label className="field" htmlFor={fieldId}>
       <span className={hideLabel ? 'visually-hidden' : undefined}>{label}</span>
-      <div className="money-wrap">
+      <div className={big ? 'money-wrap big' : 'money-wrap'}>
         <span className="prefix" aria-hidden="true">
           Rs
         </span>
@@ -205,11 +207,33 @@ const ICON_PATHS: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  home: (
+    <>
+      <path d="M4 11l8-7 8 7" />
+      <path d="M6 10v10h12V10" />
+    </>
+  ),
+  wallet: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M16 12.5h2" />
+      <path d="M3 9h18" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M10 4H5v16h5" />
+      <path d="M14 8l4 4-4 4" />
+      <path d="M18 12H9" />
+    </>
+  ),
+  back: <path d="M15 5l-7 7 7 7" />,
+  next: <path d="M9 5l7 7-7 7" />,
 };
 
 export function Icon({ name, title }: { name: keyof typeof ICON_PATHS | string; title?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}>
       {title ? <title>{title}</title> : null}
       {ICON_PATHS[name] ?? null}
     </svg>

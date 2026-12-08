@@ -20,7 +20,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
   if (state.loading) return <Loading />;
   if (state.loadError) {
     return (
-      <div className="onboard">
+      <div className="wizard" style={{ padding: 24 }}>
         <div className="notice error" role="alert">
           Data load nahi hua: {state.loadError}
         </div>
@@ -28,7 +28,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
           <button className="btn" onClick={() => void actions.reload()}>
             Dobara koshish karein
           </button>
-          <button className="btn-text" onClick={onSignOut}>
+          <button className="link-btn" onClick={onSignOut}>
             Sign out
           </button>
         </div>
